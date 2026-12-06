@@ -62,6 +62,12 @@ español no lleva prefijo porque es el idioma por defecto; los demás cuelgan de
 Cada página declara su `<html lang>`, sus `hreflang` recíprocos y su `og:locale`, y las fechas y
 los tamaños de descarga se formatean con `Intl` en el idioma activo, igual que hace la aplicación.
 
+`@astrojs/sitemap` genera `sitemap-index.xml` con las cuatro páginas y sus `hreflang`, y el
+`robots.txt` del dominio, que vive en el repositorio `carlosalbertoxw.github.io`, lo declara. Una
+página nueva entra sola en el sitemap. Para compartir el enlace, cada página lleva Open Graph con
+`public/social.png` (1200×630, se rehace con `npm run social` desde la raíz del repositorio) y un
+JSON-LD `SoftwareApplication` que solo afirma lo que dice la propia página.
+
 Los textos viven en `src/i18n/`, un archivo por idioma. **`es.ts` es el catálogo fuente y define
 el tipo**: los otros tres se declaran como `Catalog`, así que una clave que falte o sobre es un
 error de compilación y `npm run check` lo dice antes de publicar. Es la misma garantía que da el

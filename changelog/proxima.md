@@ -10,5 +10,5 @@
   desplazada encima de otras líneas. Ahora, hasta que la comparación se pone al día con el último
   cambio, las flechas y los botones de «Selección» no hacen nada.
 
-Además, Electron pasa a la 45.4.1, con Chromium 156 y las correcciones de seguridad de Chromium
+Además, Electron pasa a la 45.6.0, con Chromium 156 y las correcciones de seguridad de Chromium
 publicadas desde la versión anterior.
