@@ -84,7 +84,7 @@ export function TextCompareView({ tabId, active }: Props): React.JSX.Element {
   // escribir o pegar quien compara. Mientras los dos esten vacios no hay nada
   // que comparar y el diff se queda quieto.
   const hasContent = left.content !== '' || right.content !== ''
-  const { result, pending, error } = useDiff(
+  const { result, pending, error, current } = useDiff(
     hasContent ? left.content : null,
     hasContent ? right.content : null,
     diffOptions
@@ -325,8 +325,17 @@ export function TextCompareView({ tabId, active }: Props): React.JSX.Element {
     [readOnly, left.lossy, right.lossy]
   )
 
+  /**
+   * Copia un bloque entero al otro lado.
+   *
+   * Con un diff que todavia no es el del texto de ahora no se hace nada: sus
+   * bloques apuntan a las lineas de antes del ultimo cambio. Era lo que pasaba
+   * con un doble clic en una flecha: el segundo clic llegaba antes que el diff
+   * nuevo y volvia a copiar el bloque, ya desplazado, encima de otras lineas.
+   */
   const merge = useCallback(
     (block: DiffBlock, direction: 'toRight' | 'toLeft'): void => {
+    if (!current) return
     if (!canEdit(direction === 'toRight' ? 'right' : 'left')) return
 
     const sourceView: EditorView | null | undefined =
@@ -346,7 +355,7 @@ export function TextCompareView({ tabId, active }: Props): React.JSX.Element {
 
       replaceLines(sourceView, targetView, [{ source: sourceRange, target: targetRange }])
     },
-    [canEdit]
+    [canEdit, current]
   )
 
   /**
@@ -364,10 +373,12 @@ export function TextCompareView({ tabId, active }: Props): React.JSX.Element {
 
   /**
    * Transfiere lo seleccionado al otro lado, cada tramo sobre sus lineas
-   * enfrentadas, todo en un solo cambio que un Ctrl+Z deshace entero.
+   * enfrentadas, todo en un solo cambio que un Ctrl+Z deshace entero. Como
+   * `merge`, espera a que el diff sea el del texto de ahora: las lineas
+   * enfrentadas salen de su rejilla.
    */
   const transferSelection = useCallback((): void => {
-    if (!selection || !result) return
+    if (!selection || !result || !current) return
     if (!canEdit(selection.side === 'left' ? 'right' : 'left')) return
     const fromLeft = selection.side === 'left'
     const sourceView = fromLeft ? leftPane.current?.view : rightPane.current?.view
@@ -382,7 +393,7 @@ export function TextCompareView({ tabId, active }: Props): React.JSX.Element {
         target: mapLineRange(result.rows, selection.side, range)
       }))
     )
-  }, [selection, result, canEdit])
+  }, [selection, result, current, canEdit])
 
   const selectedLines = selection?.ranges.reduce((sum, r) => sum + r.end - r.start, 0) ?? 0
 

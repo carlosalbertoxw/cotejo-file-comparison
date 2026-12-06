@@ -1,6 +1,7 @@
 import { StateEffect, StateField, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view'
 import type { AlignedRow, InlineRange, RowStatus, Side } from '@shared/types'
+import { LINE_HEIGHT } from './constants'
 
 /**
  * Todo lo que un panel necesita saber de la rejilla alineada, ya proyectado
@@ -71,8 +72,16 @@ class GapWidget extends WidgetType {
     return element
   }
 
+  /**
+   * CodeMirror solo pinta lo que esta en pantalla, y para lo demas usa esta
+   * cifra. Con -1 (no se sabe) cuenta cada hueco como una sola linea, mida
+   * las que mida, y los dos paneles dejaban de tener el mismo alto: tras un
+   * salto largo en un archivo grande, el texto quedaba decenas de filas por
+   * encima o por debajo de su pareja, de su numero y de su flecha. Como cada
+   * linea mide exactamente LINE_HEIGHT, la estimacion es la altura real.
+   */
   get estimatedHeight(): number {
-    return -1
+    return this.lines * LINE_HEIGHT
   }
 
   ignoreEvent(): boolean {

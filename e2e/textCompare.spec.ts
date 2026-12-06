@@ -12,8 +12,14 @@
  * los cuatro idiomas.
  */
 
-import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
-import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises'
+import {
+  _electron as electron,
+  expect,
+  test,
+  type ElectronApplication,
+  type Page
+} from '@playwright/test'
+import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -182,13 +188,141 @@ test('cambiar el archivo de un panel con cambios pregunta antes de perderlos', a
   await expect.poll(() => lines(right)).not.toEqual(rightBefore)
 
   // «Recargar» con cambios tambien pregunta, y «Seguir sin guardar» relee el
-  // disco y los descarta.
+  // disco y los descarta. `otro.ts` es igual que la izquierda, asi que no hay
+  // bloque que copiar: el cambio se escribe a mano. (La flecha que se pulsaba
+  // aqui era una que quedaba del diff anterior.)
   const otherBefore = await lines(other)
-  await blocks.first().locator('.merge-arrow').first().click()
+  await window.locator('.diff-pane .cm-content').nth(1).click()
+  await window.keyboard.type('x')
   await expect(dirty).toHaveCount(1)
   await window.locator('.toolbar button').last().click()
   await expect(dialog).toBeVisible()
   await buttons.nth(1).click()
   await expect(dirty).toHaveCount(0)
   expect(await lines(other)).toEqual(otherBefore)
+})
+
+/**
+ * Dos archivos largos con altas y bajas de muchas lineas: cada una deja en el
+ * otro panel un hueco de varias filas. Son de distinto tamano a cada lado
+ * (12 frente a 5) para que un error en el alto de los huecos no se compense
+ * entre paneles. Las lineas iguales son unicas, asi se puede buscar en un
+ * panel la pareja de una linea del otro.
+ */
+function longPair(): { left: string; right: string } {
+  const left: string[] = []
+  const right: string[] = []
+  for (let i = 0; i < 1200; i++) {
+    if (i % 80 === 40) for (let k = 0; k < 12; k++) left.push(`solo izquierda ${i}.${k}`)
+    if (i % 80 === 0) for (let k = 0; k < 5; k++) right.push(`solo derecha ${i}.${k}`)
+    left.push(`linea ${i}`)
+    right.push(i % 50 === 25 ? `linea ${i} cambiada` : `linea ${i}`)
+  }
+  return { left: `${left.join('\n')}\n`, right: `${right.join('\n')}\n` }
+}
+
+/**
+ * Lo que se ve desalineado: cuanto se separa cada linea igual de su pareja
+ * del otro panel, y que lineas marcadas no tienen flecha a su altura.
+ */
+async function misalignment(window: Page): Promise<{
+  heights: number[]
+  pairs: number
+  worstPx: number
+  withoutArrow: string[]
+}> {
+  return window.evaluate(() => {
+    const [left, right] = [...document.querySelectorAll('.diff-pane .cm-scroller')] as HTMLElement[]
+    const visible = (scroller: HTMLElement): HTMLElement[] => {
+      const box = scroller.getBoundingClientRect()
+      return ([...scroller.querySelectorAll('.cm-line')] as HTMLElement[]).filter((line) => {
+        const r = line.getBoundingClientRect()
+        return r.top >= box.top && r.bottom <= box.bottom
+      })
+    }
+    const rightTops = new Map(
+      visible(right!).map((line) => [line.textContent, line.getBoundingClientRect().top])
+    )
+    let pairs = 0
+    let worstPx = 0
+    const withoutArrow: string[] = []
+    const arrows = ([...document.querySelectorAll('.merge-block')] as HTMLElement[]).map((b) =>
+      b.getBoundingClientRect()
+    )
+    for (const line of visible(left!)) {
+      const r = line.getBoundingClientRect()
+      const twin = rightTops.get(line.textContent)
+      if (/^linea \d+$/.test(line.textContent ?? '') && twin !== undefined) {
+        pairs++
+        worstPx = Math.max(worstPx, Math.abs(twin - r.top))
+      }
+      if (/cm-diff-(changed|orphan)/.test(line.className)) {
+        const middle = (r.top + r.bottom) / 2
+        if (!arrows.some((a) => middle >= a.top && middle <= a.bottom)) {
+          withoutArrow.push(line.textContent ?? '')
+        }
+      }
+    }
+    return { heights: [left!.scrollHeight, right!.scrollHeight], pairs, worstPx, withoutArrow }
+  })
+}
+
+test('en un archivo largo, saltar lejos deja cada linea junto a su pareja y su flecha', async () => {
+  const left = join(dir, 'izquierda.txt')
+  const right = join(dir, 'derecha.txt')
+  const pair = longPair()
+  await writeFile(left, pair.left)
+  await writeFile(right, pair.right)
+
+  app = await electron.launch({
+    args: ['.', left, right],
+    env: { ...process.env, COTEJO_USER_DATA: join(dir, 'perfil') }
+  })
+  const window = await app.firstWindow()
+  await expect(window.locator('.merge-block').first()).toBeVisible()
+
+  // Un salto como el de arrastrar la barra o pinchar en la regla de la
+  // derecha: CodeMirror no ha pintado nada de lo que queda por encima, y solo
+  // sabe de los huecos lo que ellos le dicen que miden.
+  for (const fraction of [0.5, 0.85, 0.2]) {
+    await window.evaluate((f) => {
+      const scroller = document.querySelector('.diff-pane .cm-scroller') as HTMLElement
+      scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) * f
+      scroller.dispatchEvent(new Event('scroll'))
+    }, fraction)
+
+    await expect
+      .poll(async () => {
+        const seen = await misalignment(window)
+        return seen.pairs > 0 && seen.worstPx <= 1 && seen.withoutArrow.length === 0
+          ? 'alineado'
+          : JSON.stringify(seen)
+      })
+      .toBe('alineado')
+    const { heights } = await misalignment(window)
+    expect(heights[0]).toBe(heights[1])
+  }
+})
+
+test('un doble clic en una flecha copia el bloque una sola vez', async () => {
+  const left = join(dir, 'izquierda.txt')
+  const right = join(dir, 'derecha.txt')
+  const leftLines = ['uno', 'dos', 'nueva 1', 'nueva 2', 'tres', '']
+  await writeFile(left, leftLines.join('\n'))
+  await writeFile(right, ['uno', 'dos', 'tres', ''].join('\n'))
+
+  app = await electron.launch({
+    args: ['.', left, right],
+    env: { ...process.env, COTEJO_USER_DATA: join(dir, 'perfil') }
+  })
+  const window = await app.firstWindow()
+
+  // El segundo clic llega antes que el diff del primero. Antes lo copiaba
+  // otra vez con las lineas de antes, y «nueva 1» y «nueva 2» salian dos veces.
+  const blocks = window.locator('.merge-block')
+  await blocks.first().locator('.merge-arrow').first().dblclick()
+  await expect(blocks).toHaveCount(0)
+
+  await window.keyboard.press(process.platform === 'darwin' ? 'Meta+S' : 'Control+S')
+  await expect.poll(() => lines(right)).toEqual(leftLines)
 })

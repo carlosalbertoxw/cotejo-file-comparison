@@ -32,6 +32,26 @@ function sharedWorker(): Worker {
   return worker
 }
 
+/** Un resultado y los textos y opciones de los que salio. */
+interface Computed {
+  result: DiffResult
+  left: string
+  right: string
+  options: DiffOptions
+}
+
+export interface DiffState {
+  result: DiffResult | null
+  pending: boolean
+  error: string | null
+  /**
+   * El resultado es el de los textos y opciones de ahora. Entre una edicion y
+   * la respuesta del worker no lo es: sus numeros de linea son los de antes,
+   * y copiar con ellos cae sobre las lineas equivocadas.
+   */
+  current: boolean
+}
+
 /**
  * Calcula el diff en el worker, reintentando con debounce mientras el usuario
  * escribe. Las respuestas que llegan tarde se descartan comparando el id, para
@@ -41,21 +61,27 @@ export function useDiff(
   left: string | null,
   right: string | null,
   options: DiffOptions
-): { result: DiffResult | null; pending: boolean; error: string | null } {
-  const [result, setResult] = useState<DiffResult | null>(null)
+): DiffState {
+  const [computed, setComputed] = useState<Computed | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const latestRef = useRef(-1)
+  const latestRef = useRef<DiffRequest | null>(null)
 
   useEffect(() => {
     const listener: Listener = (message) => {
       // Del worker salen las respuestas de todas las pestañas; esta solo
       // atiende a la ultima que pidio ella misma.
-      if (message.id !== latestRef.current) return
+      const request = latestRef.current
+      if (!request || message.id !== request.id) return
       setPending(false)
       if (message.ok) {
-        setResult(message.result)
+        setComputed({
+          result: message.result,
+          left: request.left,
+          right: request.right,
+          options: request.options
+        })
         setError(null)
       } else {
         setError(message.error)
@@ -69,21 +95,28 @@ export function useDiff(
 
   useEffect(() => {
     if (left === null || right === null) {
-      setResult(null)
+      setComputed(null)
       setPending(false)
       return
     }
 
     setPending(true)
     const timer = setTimeout(() => {
-      const id = ++nextRequestId
-      latestRef.current = id
-      const request: DiffRequest = { id, left, right, options }
+      const request: DiffRequest = { id: ++nextRequestId, left, right, options }
+      latestRef.current = request
       sharedWorker().postMessage(request)
     }, DEBOUNCE_MS)
 
     return () => clearTimeout(timer)
   }, [left, right, options])
 
-  return { result, pending, error }
+  // Se compara en cada render, no se apunta al editar: asi no depende de que
+  // el efecto de arriba haya corrido ya cuando llega el segundo clic.
+  const current =
+    computed !== null &&
+    computed.left === left &&
+    computed.right === right &&
+    computed.options === options
+
+  return { result: computed?.result ?? null, pending, error, current }
 }
