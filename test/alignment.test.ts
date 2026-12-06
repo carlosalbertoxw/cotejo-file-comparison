@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import { EditorState } from '@codemirror/state'
+import type { WidgetType } from '@codemirror/view'
 import { DEFAULT_DIFF_OPTIONS, type AlignedRow } from '@shared/types'
 import { computeDiff } from '@renderer/diff/align'
-import { deriveAlignment, rowOfLine } from '@renderer/components/text/alignment'
+import {
+  alignmentField,
+  deriveAlignment,
+  rowOfLine,
+  setAlignment
+} from '@renderer/components/text/alignment'
+import { LINE_HEIGHT } from '@renderer/components/text/constants'
 
 /**
  * `deriveAlignment` es lo que mantiene los dos paneles a la misma altura: de
@@ -60,6 +68,43 @@ describe('deriveAlignment', () => {
       const lines = side === 'left' ? 6 : 7
       const gaps = [...alignment.gapsBefore.values()].reduce((sum, count) => sum + count, 0)
       expect(lines + gaps + alignment.trailingGap).toBe(rows.length)
+    }
+  })
+})
+
+describe('alignmentField', () => {
+  /** Los huecos que pinta un panel: la linea delante de la que van y su alto estimado. */
+  function gapHeights(doc: string, rows: AlignedRow[], side: 'left' | 'right'): number[] {
+    const state = EditorState.create({ doc, extensions: [alignmentField] })
+    const next = state.update({ effects: setAlignment.of(deriveAlignment(rows, side)) }).state
+    const heights: number[] = []
+    next.field(alignmentField).between(0, next.doc.length, (_from, _to, value) => {
+      const widget = value.spec.widget as WidgetType | undefined
+      if (widget) heights.push(widget.estimatedHeight)
+    })
+    return heights
+  }
+
+  // CodeMirror solo pinta lo que esta en pantalla y del resto se fia de esta
+  // cifra. Con -1 contaba cada hueco como una linea, los dos paneles dejaban
+  // de medir lo mismo y, tras un salto largo, las lineas, sus numeros y sus
+  // flechas quedaban decenas de filas desplazados.
+  it('cada hueco anuncia el alto de todas sus filas, tambien el del final', () => {
+    expect(gapHeights('a\nb\nc\nd', ROWS, 'left')).toEqual([2 * LINE_HEIGHT, 1 * LINE_HEIGHT])
+    expect(gapHeights('a\nb\nc\nd\ne\nf', ROWS, 'right')).toEqual([1 * LINE_HEIGHT])
+  })
+
+  it('con huecos estimados, los dos paneles miden lo mismo que la rejilla', () => {
+    const left = Array.from({ length: 40 }, (_, i) => `linea ${i}`)
+    const right = [...left.slice(0, 10), ...left.slice(25), 'nueva 1', 'nueva 2']
+    const { rows } = computeDiff(left.join('\n'), right.join('\n'), DEFAULT_DIFF_OPTIONS)
+
+    for (const [side, lines] of [
+      ['left', left],
+      ['right', right]
+    ] as const) {
+      const gaps = gapHeights(lines.join('\n'), rows, side).reduce((sum, h) => sum + h, 0)
+      expect(lines.length * LINE_HEIGHT + gaps).toBe(rows.length * LINE_HEIGHT)
     }
   })
 })
