@@ -332,7 +332,9 @@ que exige `main`: un aviso sin corrección publicada bloquearía todos los pull 
 el que lo esquiva. Lo que sí para es la release, que repite el audit antes de empaquetar. Aparte, `.github/workflows/codeql.yml` analiza el código y los
 workflows con CodeQL en cada cambio y una vez a la semana; lo que encuentre aparece en la pestaña
 Security del repositorio. Las actualizaciones de dependencias y de acciones llegan como pull
-requests semanales de Dependabot.
+requests semanales de Dependabot. Los de parches y versiones menores se fusionan solos
+(`.github/workflows/automerge.yml`) cuando pasan los checks obligatorios y también el audit; las
+mayores se revisan y se fusionan a mano.
 
 En Linux, el CI pasa las pruebas con cobertura y deja el resumen en el log. Es un informe, no una
 puerta: no hay umbral que haga fallar nada. En local, el detalle por archivo queda en
