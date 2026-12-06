@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config'
+import sitemap from '@astrojs/sitemap'
 
 /**
  * Sitio estatico servido desde GitHub Pages en
@@ -51,5 +52,18 @@ export default defineConfig({
     defaultLocale: 'es',
     locales: ['es', 'en', 'fr', 'pt'],
     routing: { prefixDefaultLocale: false }
-  }
+  },
+
+  // Sin sitemap, los buscadores solo llegaban a las versiones en otros idiomas
+  // siguiendo enlaces: el del dominio (robots.txt de las paginas de usuario)
+  // no listaba ninguna pagina de aqui. Sale en sitemap-index.xml, con los
+  // hreflang de cada version; los codigos son los de HTML_LANG en src/i18n.
+  integrations: [
+    sitemap({
+      i18n: {
+        defaultLocale: 'es',
+        locales: { es: 'es', en: 'en', fr: 'fr', pt: 'pt-BR' }
+      }
+    })
+  ]
 })

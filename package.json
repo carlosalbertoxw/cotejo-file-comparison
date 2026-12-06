@@ -26,6 +26,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "icon": "node scripts/make-icon.mjs",
+    "social": "node scripts/make-social.mjs",
     "notices": "node scripts/make-notices.mjs",
     "dist:prepare": "npm run build && npm run icon && npm run notices",
     "package": "npm run dist:prepare && electron-builder --win --config electron-builder.yml --publish never",
@@ -37,9 +38,6 @@
   },
   "devDependencies": {
     "@codemirror/commands": "^6.11.2",
-    "@codemirror/lang-javascript": "^6.2.5",
-    "@codemirror/lang-json": "^6.0.2",
-    "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@eslint/js": "^10.0.1",

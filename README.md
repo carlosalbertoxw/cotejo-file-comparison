@@ -479,7 +479,8 @@ certificado no rompa la compilación.
 
 El icono se edita en `build/icon.svg`; `npm run icon` lo rasteriza a `build/icon.png` a 1024 px, el
 tamaño que pide el `.icns` de macOS, y electron-builder deriva de ahí el `.ico` de Windows y los
-PNG de Linux.
+PNG de Linux. Si cambia el icono, `npm run social` rehace también `sitio/public/social.png`, la
+imagen de 1200×630 que se ve al compartir el enlace de la página de descargas.
 
 `npm run notices` regenera `THIRD-PARTY-NOTICES.txt`. El script no lleva una lista de librerías
 escrita a mano: lee los `import` de `src/`, añade las dependencias de producción —que van al
@@ -502,7 +503,9 @@ funciona en español y se rompe en cuanto cambia el orden de las palabras en otr
 build/         Icono (SVG como fuente de verdad)
 changelog/     Notas de cada versión, una por tag; son el cuerpo de la release
 docs/adr/      Decisiones de arquitectura: qué se decidió, frente a qué y por qué
-scripts/       Utilidades de build: icono, avisos de terceros y el .zip sin instalar de Windows
+e2e/           Pruebas de extremo a extremo con Playwright, sobre la aplicación ya construida
+scripts/       Utilidades de build: icono, avisos de terceros, el .zip sin instalar de Windows y la
+               imagen para compartir del sitio
 sitio/         Página pública (Astro), publicada en GitHub Pages; proyecto npm aparte
 src/
   shared/      Tipos, canales IPC, códigos de error, enlaces y rutas: lo que comparten los tres procesos
@@ -516,6 +519,7 @@ src/
     diff/      Motor de comparación (normalize -> lineDiff -> pairing -> similarity -> inlineDiff -> align)
     state/     Stores de zustand: sesión, ajustes, historial y aviso de versión
     components/
+      common/  Lo compartido por las dos vistas: pestañas, barra de rutas, diálogos, inicio y «Acerca de»
       text/    Vista de texto: paneles, alineación, gutters, merge, búsqueda, mapa lateral y hooks
       dir/     Vista de carpetas: tabla-árbol virtualizada y operaciones de archivo
 test/          Pruebas de la lógica pura y de los servicios que tocan disco
@@ -525,6 +529,9 @@ El motor de comparación (`src/renderer/diff/`) es TypeScript puro sin dependenc
 en un Web Worker —uno solo, compartido por todas las pestañas— para que un archivo grande no
 congele la interfaz. La suite de tests lo verifica contra una implementación de LCS por
 programación dinámica sobre cientos de casos aleatorios.
+
+Cómo se hablan los procesos, dónde están las fronteras de confianza entre ellos y qué control
+cubre cada una está dibujado en [SECURITY.md, «Qué se protege y de quién»](SECURITY.md#qué-se-protege-y-de-quién).
 
 El proceso principal no confía en lo que le llega por IPC aunque hoy el único que llama sea un
 renderer propio: `src/main/ipc/validate.ts` comprueba la forma de cada mensaje antes de tocar el

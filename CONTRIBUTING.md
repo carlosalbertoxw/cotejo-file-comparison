@@ -33,6 +33,11 @@ npm run dev
 
 ## Qué tiene que cumplir un pull request
 
+Cotejo tiene un solo mantenedor, así que no hay una segunda persona que apruebe cada cambio. La
+revisión que no se puede saltar es la del CI: el ruleset de `main` no deja fusionar nada sin
+`comprobar` en verde en Linux y en Windows y sin el análisis de CodeQL. Los PR de otras personas,
+además, los revisa el mantenedor antes de fusionarlos.
+
 El CI lo comprueba todo en Linux y en Windows, pero es más rápido verlo antes en local:
 
 ```bash
@@ -56,6 +61,10 @@ Además:
 - **Una cosa por pull request.** Un arreglo y una refactorización son dos PR.
 - **Pruebas para lo que cambia.** La lógica pura y los servicios que tocan disco se prueban en
   `test/`; los flujos que cruzan el puente IPC, en `e2e/`.
+- **Nada que pueda ejecutar código en el renderer.** Ni HTML que venga de un archivo
+  (`innerHTML`, `dangerouslySetInnerHTML`), ni contenido remoto, ni navegación fuera de la propia
+  página. El puente IPC acepta cualquier ruta porque confía en que el renderer no se pueda
+  comprometer; ver «Riesgo asumido» en [SECURITY.md](SECURITY.md).
 - **Nada de rutas nuevas al disco sin validar.** Un canal IPC nuevo se registra con `handle`
   (`src/main/ipc/handle.ts`), que rechaza a cualquier remitente que no sea la propia página, y
   pasa sus argumentos por `src/main/ipc/validate.ts`; una operación sobre una carpeta, por
