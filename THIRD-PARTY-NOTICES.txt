@@ -12,7 +12,7 @@ Electron aparte: reparte sus propios avisos junto al ejecutable, en
 LICENSE.electron.txt y LICENSES.chromium.html.
 
 ========================================================================
-@codemirror/commands@6.11.1
+@codemirror/commands@6.11.2
 Licencia: MIT
 Origen: https://code.haverbeke.berlin/codemirror/commands
 ========================================================================
@@ -124,7 +124,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-@codemirror/view@6.43.15
+@codemirror/view@6.44.2
 Licencia: MIT
 Origen: https://code.haverbeke.berlin/codemirror/view
 ========================================================================
@@ -355,7 +355,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-i18next@27.1.5
+i18next@27.2.10
 Licencia: MIT
 Origen: https://www.i18next.com
 ========================================================================
@@ -467,7 +467,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-react-i18next@18.0.2
+react-i18next@18.0.3
 Licencia: MIT
 Origen: https://github.com/i18next/react-i18next
 ========================================================================

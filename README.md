@@ -9,14 +9,15 @@ operar sobre los archivos desde la vista de carpetas.
 Electron + React + TypeScript. El motor de comparación, la alineación y todo el aspecto visual son
 propios; CodeMirror 6 se usa solo como área de texto editable dentro de cada panel.
 
-## Novedades de la 0.9.0
+## Novedades de la 0.9.1
 
-Las versiones sin instalar de Windows y Linux **vienen ya en una carpeta**, en un `.zip` o un
-`.tar.gz`, en vez de descomprimirse cada vez que se abren. Copiar y mover **llevan solo lo que lista
-la tabla**, enseñan el **porcentaje de avance** y se pueden **cancelar sin que cambie nada**. Se
-pueden **seleccionar varias filas** con Mayús y Ctrl, y varios tramos de texto para transferirlos
-juntos. La pestaña **Inicio** está siempre. Están los detalles en
-[las notas de la versión](changelog/v0.9.0.md).
+Es una versión de arreglos para la comparación de texto. En archivos largos, los dos paneles **ya
+no se desalinean** después de un salto grande con la barra de desplazamiento o la regla, y cada
+flecha de copiar actúa siempre sobre el bloque que tiene al lado. Un doble clic en una flecha **ya
+no copia el bloque dos veces**. Electron pasa a la 45.6.0. Están los detalles en
+[las notas de la versión](changelog/v0.9.1.md), y lo nuevo de la 0.9.0 —las versiones sin
+instalar en una carpeta, copiar y mover con progreso y cancelación, la selección múltiple— en
+[las suyas](changelog/v0.9.0.md).
 
 ## Instalación
 
@@ -62,7 +63,7 @@ alguno de ellos afecta a la versión que tienes.
 La comprobación completa, con la [CLI de GitHub](https://cli.github.com/):
 
 ```bash
-gh attestation verify Cotejo.Setup.0.9.0.exe --repo carlosalbertoxw/cotejo-file-comparison
+gh attestation verify Cotejo.Setup.0.9.1.exe --repo carlosalbertoxw/cotejo-file-comparison
 ```
 
 Solo la huella, desde la carpeta de la descarga. En Linux:
@@ -80,7 +81,7 @@ grep arm64.dmg SHA256SUMS.txt | shasum -a 256 -c
 Y en Windows, comparando a ojo con la línea del archivo en `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash Cotejo.Setup.0.9.0.exe
+Get-FileHash Cotejo.Setup.0.9.1.exe
 ```
 
 ## Uso
