@@ -15,9 +15,11 @@
     "preview": "astro preview",
     "check": "astro check"
   },
-  "// overrides": "sharp entra como dependencia opcional de Astro, para optimizar imagenes que este sitio no tiene. Astro acepta ^0.34.0 || ^0.35.0 y npm se quedaba en la 0.34.5, que arrastra cuatro CVE de libvips. El suelo es el de la aplicacion para generar el icono (package.json de la raiz), y se sube con ella: la 0.35.4 arrastra GHSA-wq5f-xc86-pv6w, de la librsvg que incluye. Se queda dentro de lo que Astro pide.",
+  "// overrides": "sharp entra como dependencia opcional de Astro, para optimizar imagenes que este sitio no tiene. Astro acepta ^0.34.0 || ^0.35.0 y npm se quedaba en la 0.34.5, que arrastra cuatro CVE de libvips. El suelo es el de la aplicacion para generar el icono (package.json de la raiz), y se sube con ella: la 0.35.4 arrastra GHSA-wq5f-xc86-pv6w, de la librsvg que incluye. Se queda dentro de lo que Astro pide. css-what y domutils: Astro 7.5 los trae por svgo -> css-select 6, que pide la 7 y la 3, afectadas por GHSA-4x64-245j-54h4 y GHSA-qx47-vpjg-465w y corregidas solo en la 8.1.0 y la 4.1.0. Dependabot no puede subirlos: la unica salida que encuentra es bajar Astro a la 5. css-select 7 ya pide la 8 y la 4. Con el override, el sitio compila y svgo optimiza igual. Quitar los dos cuando svgo pida css-select 7.",
   "overrides": {
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
