@@ -7,10 +7,9 @@ import type { AppInfo } from '@shared/types'
 import { useUpdates } from '../../state/updateStore'
 import { ExternalLink } from './ExternalLink'
 
-// Lo que dice LICENSE. No hay forma de leerlo en tiempo de ejecucion desde el
-// renderer, asi que si cambia la licencia hay que cambiarlo aqui tambien.
+// El autor que dice LICENSE. No hay forma de leerlo en tiempo de ejecucion desde
+// el renderer, asi que si cambia la licencia hay que cambiarlo aqui tambien.
 const AUTHOR = 'Carlos Alberto'
-const LICENSE_YEAR = '2026'
 
 interface Props {
   onClose: () => void
@@ -19,6 +18,9 @@ interface Props {
 export function AboutDialog({ onClose }: Props): React.JSX.Element {
   const { t, i18n } = useTranslation()
   const [info, setInfo] = useState<AppInfo | null>(null)
+  // El del reloj al abrir el dialogo: escrito a mano se quedaba en el de la
+  // primera version cada enero.
+  const [year] = useState(() => new Date().getFullYear())
   const status = useUpdates((state) => state.status)
   const latest = useUpdates((state) => state.latest)
   const check = useUpdates((state) => state.check)
@@ -88,7 +90,7 @@ export function AboutDialog({ onClose }: Props): React.JSX.Element {
             <dd>{AUTHOR}</dd>
             <dt>{t('about.license')}</dt>
             <dd>
-              MIT · © {LICENSE_YEAR} {AUTHOR}
+              MIT · © {year} {AUTHOR}
             </dd>
             {info && (
               <>
