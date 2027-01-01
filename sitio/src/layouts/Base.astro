@@ -25,7 +25,11 @@ const canonical = new URL(localePath(lang), Astro.site).href;
 // PNG y no el SVG del icono: Facebook, X y LinkedIn no admiten SVG en
 // og:image. Sale de `npm run social` en la raíz del repositorio.
 const social = new URL(assetPath("social.png"), Astro.site).href;
+// El del build, para quien no tenga JavaScript. El script del final lo cambia
+// por el del navegador: la página es estática y, si no, se quedaría en el año
+// del último despliegue.
 const year = new Date().getFullYear();
+const [beforeYear, afterYear] = t.footer.license.split("{year}");
 
 const REPO = "https://github.com/carlosalbertoxw/cotejo-file-comparison";
 
@@ -145,12 +149,19 @@ const structuredData = {
 
     <footer class="site-footer">
       <div class="container">
-        <span>Cotejo · {t.footer.license.replace("{year}", String(year))}</span>
+        <span>Cotejo · {beforeYear}<span data-year>{year}</span>{afterYear}</span>
         <span class="spacer"></span>
         <a href={REPO}>{t.footer.source}</a>
         <a href={`${REPO}/releases`}>{t.footer.allVersions}</a>
         <a href={`${REPO}/issues`}>{t.footer.report}</a>
       </div>
     </footer>
+
+    <script>
+      // Sin `is:inline`, para que quede cubierto por la CSP del sitio (ver
+      // Downloads.astro).
+      const year = document.querySelector("[data-year]");
+      if (year) year.textContent = String(new Date().getFullYear());
+    </script>
   </body>
 </html>
