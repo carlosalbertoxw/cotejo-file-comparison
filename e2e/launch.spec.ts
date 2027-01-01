@@ -73,3 +73,15 @@ test('«Acerca de» dice donde queda el registro de errores, y la carpeta existe
   const program = bundle === -1 ? dirname(exe) : exe.slice(0, bundle + '.app'.length)
   await expect(window.locator('.about-path', { hasText: program })).toBeVisible()
 })
+
+test('«Acerca de» muestra el año en curso, no uno escrito a mano', async () => {
+  app = await electron.launch({
+    args: ['.'],
+    env: { ...process.env, COTEJO_USER_DATA: join(dir, 'perfil') }
+  })
+  const window = await app.firstWindow()
+
+  await window.clock.setFixedTime(new Date('2040-06-15T12:00:00'))
+  await window.locator('.tab-about').click()
+  await expect(window.locator('.about-rows')).toContainText('© 2040 Carlos Alberto')
+})
